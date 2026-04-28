@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>新传考研小红书生成器</title>
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23ff6b9d' width='100' height='100' rx='20'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5;
+            padding-bottom: 80px;
+        }
+        
+        /* 顶部 */
+        .header {
+            background: linear-gradient(135deg, #ff6b9d 0%, #c44569 100%);
+            color: white;
+            padding: 20px 16px 30px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        /* 统计 */
+        .stats {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            margin-top: -20px;
+            position: relative;
+            z-index: 10;
+        }
+        .stat-card {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .stat-num {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ff6b9d;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        
+        /* 内容区 */
+        .content {
+            padding: 0 15px;
+        }
+        
+        /* 输入卡片 */
+        .input-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 输入框 */
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 12px;
+            font-size: 15px;
+            -webkit-appearance: none;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #ff6b9d;
+        }
+        
+        /* 快捷话题 */
+        .quick-topics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .topic-chip {
+            background: #fff0f3;
+            color: #ff6b9d;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: none;
+            white-space: nowrap;
+        }
+        
+        /* 风格选择 */
+        .style-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .style-item {
+            padding: 15px;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .style-item.active {
+            border-color: #ff6b9d;
+            background: #fff0f3;
+        }
+        .style-item .emoji {
+            font-size: 28px;
+            margin-bottom: 6px;
+        }
+        .style-item .name {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        /* 生成按钮 */
+        .btn-generate {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+        .btn-generate:active {
+            transform: scale(0.98);
+        }
+        
+        /* 结果卡片 */
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            display: none;
+        }
+        .result-card.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .result-title {
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .btn-copy {
+            padding: 8px 16px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+        .btn-copy:active {
+            background: #ff6b9d;
+            color: white;
+        }
+        
+        /* 标题列表 */
+        .title-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .title-item {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .title-item:active {
+            background: #fff0f3;
+        }
+        .title-text {
+            flex: 1;
+            margin-right: 10px;
+        }
+        
+        /* 内容预览 */
+        .content-preview {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        /* 标签 */
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .tag-item {
+            background: #f0fff4;
+            color: #38a169;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+        }
+        
+        /* 图片提示 */
+        .prompt-item {
+            background: #f0f7ff;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .prompt-label {
+            font-size: 12px;
+            color: #4299e1;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .prompt-text {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            padding: 8px 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+            z-index: 100;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            font-size: 11px;
+            color: #999;
+            border: none;
+            background: none;
+        }
+        .nav-item.active {
+            color: #ff6b9d;
+        }
+        .nav-item .icon {
+            font-size: 22px;
+        }
+        
+        /* 页面 */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        
+        /* 历史列表 */
+        .history-item {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .history-topic {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        .history-meta {
+            font-size: 12px;
+            color: #999;
+        }
+        .history-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-small {
+            padding: 8px 12px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        
+        /* 日历 */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+        }
+        .calendar-header {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            padding: 8px 0;
+        }
+        .calendar-day {
+            aspect-ratio: 1;
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 6px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .calendar-day.has-topic {
+            background: #fff0f3;
+            color: #ff6b9d;
+        }
+        .day-num {
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .day-topic {
+            font-size: 9px;
+            line-height: 1.2;
+            margin-top: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-icon {
+            font-size: 60px;
+            margin-bottom: 16px;
+        }
+        
+        /* 提示 */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部 -->
+    <header class="header">
+        <h1>📱 新传考研小红书生成器</h1>
+        <p>输入话题，一键生成爆款内容</p>
+    </header>
+    
+    <!-- 统计 -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-num" id="statTotal">0</div>
+            <div class="stat-label">已生成</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num" id="statHistory">0</div>
+            <div class="stat-label">历史</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-num" style="color: #48bb78;" id="statSaved">0</div>
+            <div class="stat-label">节省h</div>
+        </div>
+    </div>
+    
+    <!-- 页面容器 -->
+    <div class="content">
+        <!-- 生成页面 -->
+        <div class="page active" id="page-generate">
+            <div class="input-card">
+                <div class="section-title">🎯 输入话题</div>
+                <div class="input-group">
+                    <input type="text" id="topicInput" placeholder="例如：传播学效果理论" autocomplete="off">
+                </div>
+                <div class="quick-topics">
+                    <button class="topic-chip" onclick="setTopic('传播学效果理论')">传播学效果理论</button>
+                    <button class="topic-chip" onclick="setTopic('新闻史时间线')">新闻史时间线</button>
+                    <button class="topic-chip" onclick="setTopic('暑假备考规划')">暑假备考规划</button>
+                    <button class="topic-chip" onclick="setTopic('名词解释答题')">名词解释答题</button>
+                </div>
+                
+                <div class="section-title" style="margin-top: 20px;">🎭 选择风格</div>
+                <div class="style-grid">
+                    <div class="style-item active" data-style="warm" onclick="selectStyle(this)">
+                        <div class="emoji">💗</div>
+                        <div class="name">温柔学姐</div>
+                    </div>
+                    <div class="style-item" data-style="cool" onclick="selectStyle(this)">
+                        <div class="emoji">😎</div>
+                        <div class="name">硬核学长</div>
+                    </div>
+                    <div class="style-item" data-style="cute" onclick="selectStyle(this)">
+                        <div class="emoji">🌸</div>
+                        <div class="name">元气少女</div>
+                    </div>
+                    <div class="style-item" data-style="pro" onclick="selectStyle(this)">
+                        <div class="emoji">📚</div>
+                        <div class="name">专业导师</div>
+                    </div>
+                </div>
+                
+                <button class="btn-generate" onclick="generateContent()">✨ 一键生成内容</button>
+            </div>
+            
+            <!-- 结果区域 -->
+            <div id="resultArea">
+                <div class="result-card" id="card-titles">
+                    <div class="result-header">
+                        <span class="result-title">📌 爆款标题（5选1）</span>
+                        <button class="btn-copy" onclick="copyAllTitles()">复制全部</button>
+                    </div>
+                    <div class="title-list" id="titleList"></div>
+                </div>
+                
+                <div class="result-card" id="card-content">
+                    <div class="result-header">
+                        <span class="result-title">📝 笔记正文</span>
+                        <button class="btn-copy" onclick="copyContent()">复制正文</button>
+                    </div>
+                    <div class="content-preview" id="contentPreview"></div>
+                </div>
+                
+                <div class="result-card" id="card-tags">
+                    <div class="result-header">
+                        <span class="result-title">🏷️ 话题标签</span>
+                        <button class="btn-copy" onclick="copyTags()">复制标签</button>
+                    </div>
+                    <div class="tag-list" id="tagList"></div>
+                </div>
+                
+                <div class="result-card" id="card-images">
+                    <div class="result-header">
+                        <span class="result-title">🎨 AI配图提示</span>
+                        <button class="btn-copy" onclick="copyPrompts()">复制全部</button>
+                    </div>
+                    <div id="promptList"></div>
+                </div>
+                
+                <div class="result-card" id="card-save" style="background: linear-gradient(135deg, #fff0f3, #ffe4e9);">
+                    <button class="btn-generate" onclick="saveToHistory()" style="margin: 0;">💾 保存到历史记录</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 历史页面 -->
+        <div class="page" id="page-history">
+            <div id="historyList">
+                <div class="empty-state">
+                    <div class="empty-icon">📝</div>
+                    <p>还没有历史记录</p>
+                    <p style="font-size: 13px; margin-top: 8px;">去生成页面创建第一篇笔记吧～</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 日历页面 -->
+        <div class="page" id="page-calendar">
+            <div class="input-card">
+                <div class="result-header">
+                    <span class="result-title">📅 30天内容日历</span>
+                    <button class="btn-copy" onclick="generateCalendar()">🔄 刷新</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+                <p style="font-size: 12px; color: #999; margin-top: 15px; text-align: center;">粉色 = 已规划话题，点击日期可编辑</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchPage('generate')">
+            <span class="icon">✨</span>
+            <span>生成</span>
+        </button>
+        <button class="nav-item" onclick="switchPage('calendar')">
+            <span class="icon">📅</span>
+            <span>日历</span>
+        </button>
+        <button class="nav-item" onclick="switchPage('history')">
+            <span class="icon">💾</span>
+            <span>历史</span>
+        </button>
+    </nav>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast">已复制 ✅</div>
+    
+    <script>
+        // 数据
+        let historyData = JSON.parse(localStorage.getItem('xhsHistory') || '[]');
+        let calendarData = JSON.parse(localStorage.getItem('xhsCalendar') || '{}');
+        let currentGenerated = null;
+        let selectedStyle = 'warm';
+        
+        // 标题模板
+        const titleTemplates = {
+            warm: [
+                "{topic} | 亲测有效！这3个方法让我专业课130+",
+                "终于有人把{topic}讲清楚了😭考研人必看",
+                "二战学姐血泪总结：{topic}避坑指南",
+                "{topic}没那么难！手把手带你入门",
+                "考研{topic} | 看完这篇少走弯路1个月"
+            ],
+            cool: [
+                "{topic} | 3天搞定，别浪费时间",
+                "新传考研{topic}核心框架，直接背",
+                "{topic}高效复习法，效率提升200%",
+                "不看后悔：{topic}必考10个知识点",
+                "{topic}终极攻略，一战上岸必备"
+            ],
+            cute: [
+                "啊啊啊{topic}原来这么简单！🎀",
+                "考研党集合！{topic}超全整理✨",
+                "救命🆘{topic}我终于悟了！！",
+                "{topic}宝藏方法💗亲测好用",
+                "考研日常 | {topic}学习打卡🌸"
+            ],
+            pro: [
+                "【学术干货】{topic}系统性梳理",
+                "新传考研：{topic}理论框架解析",
+                "{topic}专题研究：核心概念与脉络",
+                "深度解析：{topic}的学术演进",
+                "{topic}：从入门到精通的完整路径"
+            ]
+        };
+        
+        // 内容模板
+        const contentTemplates = {
+            warm: `姐妹们好呀～我是已经上岸的学姐🌸
+
+最近好多宝子问我关于【{topic}】的问题，今天终于整理出来分享给大家！
+
+💗 首先说说我踩过的坑
+刚开始学{topic}的时候，我也是一头雾水，看了很多资料却还是理不清思路...后来慢慢摸索出了方法，发现其实没那么可怕！
+
+📚 我的3个核心方法
+
+1️⃣ 框架先行
+先把整体框架搭起来，不要急着背细节。理解逻辑关系比死记硬背重要得多～
+
+2️⃣ 真题导向
+分析近5年真题，找出{topic}的高频考点，重点突破！
+
+3️⃣ 输出练习
+看完一定要自己复述或写一遍，输入+输出才是真的掌握✨
+
+💪 给你们的鼓励
+考研路上每个人都会焦虑，这很正常。重要的是坚持走下去，相信自己！
+
+你们还有什么想了解的，评论区告诉我呀～
+
+#新传考研 #考研经验 #{topic} #25考研`,
+
+            cool: `直接上干货，不废话。
+
+【{topic}高效复习策略】
+
+📍 核心逻辑
+{topic}内容多但规律性强，抓住主线就能事半功倍。
+
+📍 三步走战略
+
+STEP 1：建立知识地图（1-2天）
+• 通读教材，画出核心框架
+• 标注重点章节和概念
+• 形成自己的笔记体系
+
+STEP 2：专题突破（3-5天）
+• 按专题整理，不要零散记忆
+• 每个专题准备3-5个答题角度
+• 结合热点案例理解
+
+STEP 3：真题演练（持续）
+• 限时训练，模拟考场状态
+• 对照答案找差距
+• 总结答题模板
+
+⚠️ 避坑提醒
+• 不要追求完美笔记，能看懂就行
+• 不要只看不练，输出才是检验标准
+• 不要和别人比进度，按自己节奏来
+
+觉得有用就收藏，不懂的评论区问。`,
+
+            cute: `宝子们！！今天来分享超有用的{topic}学习笔记🎀
+
+✨ 为什么选这个话题
+因为我自己学的时候真的走了很多弯路😭，希望帮到你们！
+
+🌸 我的学习心得
+
+💗 第一招：思维导图法
+把{topic}的内容画成漂亮的思维导图，又好看又好记！
+
+💗 第二招：口诀记忆
+编一些有趣的口诀，枯燥的知识点瞬间变简单～
+
+💗 第三招：打卡监督
+每天学习完在评论区打卡，互相监督更有动力！
+
+📝 今日作业
+看完这篇笔记，试着整理一下{topic}的重点，发在评论区我来帮你看看～
+
+💕 碎碎念
+考研虽然辛苦，但每天进步一点点的感觉真的很棒！一起加油呀✨
+
+记得点赞收藏，我们下期见！`,
+
+            pro: `【{topic}学术专题】
+
+一、研究背景与意义
+
+{topic}作为新闻传播学的核心议题，在学术研究与实践应用中均具有重要价值。系统梳理其理论脉络，对于考研复习与学术深造均具指导意义。
+
+二、核心概念体系
+
+1. 基础概念界定
+• 明确{topic}的定义边界
+• 辨析相关易混淆概念
+• 把握概念的历史演进
+
+2. 理论框架梳理
+• 经典理论谱系
+• 当代研究转向
+• 跨学科视角融合
+
+三、复习方法论
+
+（一）知识建构阶段
+建立层级化知识网络，从宏观到微观逐步深入。
+
+（二）深度理解阶段
+结合经典文献与前沿研究，形成批判性思考。
+
+（三）应用转化阶段
+通过真题训练，将理论知识转化为答题能力。
+
+四、备考建议
+
+建议考生注重理论联系实际，关注学科前沿动态，培养学术思维能力。
+
+如需进一步交流，欢迎评论区留言探讨。`
+        };
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            renderHistory();
+            generateCalendar();
+        });
+        
+        // 页面切换
+        function switchPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('page-' + page).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+        
+        // 生成内容
+        function setTopic(t) {
+            document.getElementById('topicInput').value = t;
+        }
+        
+        function selectStyle(el) {
+            document.querySelectorAll('.style-item').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            selectedStyle = el.dataset.style;
+        }
+        
+        function generateContent() {
+            const topic = document.getElementById('topicInput').value.trim();
+            if (!topic) {
+                showToast('请输入话题 😊');
+                return;
+            }
+            
+            // 标题
+            const titles = titleTemplates[selectedStyle].map(t => t.replace(/{topic}/g, topic));
+            document.getElementById('titleList').innerHTML = titles.map((t, i) => `
+                <div class="title-item" onclick="copyText('${t.replace(/'/g, "\\'")}')">
+                    <span class="title-text">${t}</span>
+                    <span style="color: #ff6b9d; font-size: 12px;">复制</span>
+                </div>
+            `).join('');
+            
+            // 正文
+            const content = contentTemplates[selectedStyle].replace(/{topic}/g, topic);
+            document.getElementById('contentPreview').textContent = content;
+            
+            // 标签
+            const tags = generateTags(topic);
+            document.getElementById('tagList').innerHTML = tags.map(t => `<span class="tag-item">${t}</span>`).join('');
+            
+            // 图片提示
+            const prompts = [
+                { type: "封面图", text: `新传考研学习场景，温馨ins风书桌，笔记本打开写着"${topic}"，咖啡杯，暖色台灯，高级感，小红书封面风格` },
+                { type: "思维导图", text: `"${topic}"知识框架信息图，渐变色背景，清晰层级结构，现代简约设计` },
+                { type: "对比图", text: `考研学习前后对比，分屏设计，暖色调，励志氛围，小红书爆款风格` },
+                { type: "细节图", text: `手写笔记特写，荧光笔标记重点，"${topic}"关键词，温暖光线，学习氛围感` }
+            ];
+            document.getElementById('promptList').innerHTML = prompts.map(p => `
+                <div class="prompt-item">
+                    <div class="prompt-label">${p.type}</div>
+                    <div class="prompt-text">${p.text}</div>
+                </div>
+            `).join('');
+            
+            // 显示结果
+            document.querySelectorAll('.result-card').forEach(c => c.classList.add('show'));
+            
+            currentGenerated = { topic, style: selectedStyle, titles, content, tags, prompts, time: new Date().toISOString() };
+            
+            // 自动保存
+            saveToHistory();
+        }
+        
+        function generateTags(topic) {
+            const tags = ['#新传考研', '#25考研', '#新闻与传播', '#考研经验分享'];
+            if (topic.includes('传播')) tags.push('#传播学');
+            if (topic.includes('新闻史')) tags.push('#新闻史');
+            if (topic.includes('实务')) tags.push('#新闻实务');
+            tags.push(`#${topic.substring(0, 6)}`);
+            return [...new Set(tags)];
+        }
+        
+        // 历史记录
+        function saveToHistory() {
+            if (!currentGenerated) return;
+            
+            // 检查是否已存在相同话题
+            const exists = historyData.findIndex(h => h.topic === currentGenerated.topic);
+            if (exists >= 0) {
+                historyData.splice(exists, 1);
+            }
+            
+            historyData.unshift(currentGenerated);
+            if (historyData.length > 30) historyData = historyData.slice(0, 30);
+            
+            localStorage.setItem('xhsHistory', JSON.stringify(historyData));
+            renderHistory();
+            updateStats();
+            showToast('已保存 ✅');
+        }
+        
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (historyData.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <p>还没有历史记录</p>
+                        <p style="font-size: 13px; margin-top: 8px;">去生成页面创建第一篇笔记吧～</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const styleNames = { warm: '温柔学姐', cool: '硬核学长', cute: '元气少女', pro: '专业导师' };
+            
+            list.innerHTML = historyData.map((item, i) => {
+                const date = new Date(item.time);
+                const dateStr = `${date.getMonth()+1}/${date.getDate()}`;
+                return `
+                    <div class="history-item">
+                        <div>
+                            <div class="history-topic">${item.topic}</div>
+                            <div class="history-meta">${styleNames[item.style]} · ${dateStr}</div>
+                        </div>
+                        <div class="history-actions">
+                            <button class="btn-small" onclick="loadHistory(${i})">使用</button>
+                            <button class="btn-small" onclick="deleteHistory(${i})" style="color: #ef4444;">删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function loadHistory(i) {
+            const item = historyData[i];
+            document.getElementById('topicInput').value = item.topic;
+            selectedStyle = item.style;
+            document.querySelectorAll('.style-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.style === item.style);
+            });
+            currentGenerated = item;
+            generateContent();
+            switchPage('generate');
+            showToast('已加载 ✅');
+        }
+        
+        function deleteHistory(i) {
+            historyData.splice(i, 1);
+            localStorage.setItem('xhsHistory', JSON.stringify(historyData));
+            renderHistory();
+            updateStats();
+            showToast('已删除 ✅');
+        }
+        
+        // 日历
+        function generateCalendar() {
+            const topics = ['传播学效果理论','新闻史时间线','暑假备考规划','实务写作技巧','名词解释答题','论述题框架','热点专题整理','专业课背诵','真题分析方法','论文阅读技巧','英语阅读方法','政治复习规划','传播学派对比','新闻价值要素','媒介伦理专题','研究方法梳理','国际传播热点','新媒体概论','广告学基础','公共关系重点','备考心态调整','时间管理技巧','笔记整理方法','复盘总结法','模拟考试要点','答题卡使用','冲刺阶段规划','考前注意事项','复试准备指南','调剂经验分享'];
+            
+            const weekDays = ['日','一','二','三','四','五','六'];
+            let html = weekDays.map(d => `<div class="calendar-header">${d}</div>`).join('');
+            
+            for (let i = 0; i < 30; i++) {
+                const topic = calendarData[i]?.topic || topics[i];
+                const hasTopic = !!calendarData[i]?.topic;
+                html += `
+                    <div class="calendar-day ${hasTopic ? 'has-topic' : ''}" onclick="editCalendarDay(${i})">
+                        <div class="day-num">${i+1}</div>
+                        <div class="day-topic">${topic.substring(0,4)}</div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('calendarGrid').innerHTML = html;
+        }
+        
+        function editCalendarDay(day) {
+            const topics = ['传播学效果理论','新闻史时间线','暑假备考规划','实务写作技巧','名词解释答题','论述题框架','热点专题整理','专业课背诵','真题分析方法','论文阅读技巧','英语阅读方法','政治复习规划','传播学派对比','新闻价值要素','媒介伦理专题','研究方法梳理','国际传播热点','新媒体概论','广告学基础','公共关系重点','备考心态调整','时间管理技巧','笔记整理方法','复盘总结法','模拟考试要点','答题卡使用','冲刺阶段规划','考前注意事项','复试准备指南','调剂经验分享'];
+            
+            const newTopic = prompt(`第${day+1}天的话题：`, calendarData[day]?.topic || topics[day]);
+            if (newTopic !== null) {
+                if (newTopic.trim()) {
+                    calendarData[day] = { topic: newTopic.trim() };
+                } else {
+                    delete calendarData[day];
+                }
+                localStorage.setItem('xhsCalendar', JSON.stringify(calendarData));
+                generateCalendar();
+            }
+        }
+        
+        // 统计
+        function updateStats() {
+            document.getElementById('statTotal').textContent = historyData.length;
+            document.getElementById('statHistory').textContent = historyData.length;
+            document.getElementById('statSaved').textContent = Math.floor(historyData.length * 0.5);
+        }
+        
+        // 复制功能
+        function copyText(text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => showToast('已复制 ✅'));
+            } else {
+                // 降级方案
+                const input = document.createElement('textarea');
+                input.value = text;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showToast('已复制 ✅');
+            }
+        }
+        
+        function copyAllTitles() {
+            const titles = Array.from(document.querySelectorAll('.title-item .title-text')).map(el => el.textContent).join('\n');
+            copyText(titles);
+        }
+        
+        function copyContent() {
+            copyText(document.getElementById('contentPreview').textContent);
+        }
+        
+        function copyTags() {
+            const tags = Array.from(document.querySelectorAll('.tag-item')).map(el => el.textContent).join(' ');
+            copyText(tags);
+        }
+        
+        function copyPrompts() {
+            const prompts = Array.from(document.querySelectorAll('.prompt-text')).map(el => el.textContent).join('\n\n');
+            copyText(prompts);
+        }
+        
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        // 回车触发
+        document.getElementById('topicInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') generateContent();
+        });
+    </script>
+</body>
+</html>

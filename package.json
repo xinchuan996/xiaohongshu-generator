@@ -1,0 +1,12 @@
+{
+  "name": "xhs-xinchuan-generator",
+  "version": "1.0.0",
+  "description": "新传考研小红书内容生成器",
+  "scripts": {
+    "start": "serve .",
+    "build": "echo 'Static site - no build needed'"
+  },
+  "dependencies": {
+    "serve": "^14.2.0"
+  }
+}
